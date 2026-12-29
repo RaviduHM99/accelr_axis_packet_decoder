@@ -37,12 +37,26 @@ module axis_fifo_wrapper #(
 
         // Read Interface
         .rd_en         (rd_en),
-        .dout          (dout),
+        .dout          (wire_dout),
+        .empty         (empty),
 
         // Unused Inputs 
         .sleep         (1'b0),
         .injectsbiterr (1'b0),
         .injectdbiterr (1'b0)
     );
+
+    logic empty;
+    logic [DATA_WIDTH-1:0] wire_dout;
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            dout <= 'd0;
+        end else if (empty && rd_en) begin
+            dout <= 'd0;
+        end else begin
+            dout <= wire_dout;
+        end
+
+    end
 
 endmodule
