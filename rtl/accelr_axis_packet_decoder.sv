@@ -43,7 +43,7 @@ module accelr_axis_packet_decoder #(
     logic                           wire_in_fifo_decode_tlast;
     logic [FIFO_OUT_DATA_WIDTH-1:0] wire_out_fifo_dout;
 
-    typedef enum logic {
+    typedef enum logic [1:0]{
             IDLE    = 2'b00,
             DECODE  = 2'b01,
             VERDICT = 2'b10
