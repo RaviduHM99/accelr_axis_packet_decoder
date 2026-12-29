@@ -11,15 +11,15 @@
       </db_ref>
    </db_ref_list>
    <zoom_setting>
-      <ZoomStartTime time="361.333 ns"></ZoomStartTime>
-      <ZoomEndTime time="510.934 ns"></ZoomEndTime>
-      <Cursor1Time time="486.000 ns"></Cursor1Time>
+      <ZoomStartTime time="0.000 ns"></ZoomStartTime>
+      <ZoomEndTime time="640.001 ns"></ZoomEndTime>
+      <Cursor1Time time="132.000 ns"></Cursor1Time>
    </zoom_setting>
    <column_width_setting>
-      <NameColumnWidth column_width="243"></NameColumnWidth>
+      <NameColumnWidth column_width="239"></NameColumnWidth>
       <ValueColumnWidth column_width="61"></ValueColumnWidth>
    </column_width_setting>
-   <WVObjectSize size="29" />
+   <WVObjectSize size="41" />
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/clk" type="logic">
       <obj_property name="ElementShortName">clk</obj_property>
       <obj_property name="ObjectShortName">clk</obj_property>
@@ -135,5 +135,53 @@
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/reg_decode_valid_payload_bytes_counter" type="array">
       <obj_property name="ElementShortName">reg_decode_valid_payload_bytes_counter[7:0]</obj_property>
       <obj_property name="ObjectShortName">reg_decode_valid_payload_bytes_counter[7:0]</obj_property>
+   </wvobject>
+   <wvobject type="divider" fp_name="divider80">
+      <obj_property name="label">FIFO Signals</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/clk" type="logic">
+      <obj_property name="ElementShortName">clk</obj_property>
+      <obj_property name="ObjectShortName">clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/rst" type="logic">
+      <obj_property name="ElementShortName">rst</obj_property>
+      <obj_property name="ObjectShortName">rst</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/wr_en" type="logic">
+      <obj_property name="ElementShortName">wr_en</obj_property>
+      <obj_property name="ObjectShortName">wr_en</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/din" type="array">
+      <obj_property name="ElementShortName">din[20:0]</obj_property>
+      <obj_property name="ObjectShortName">din[20:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/almost_full" type="logic">
+      <obj_property name="ElementShortName">almost_full</obj_property>
+      <obj_property name="ObjectShortName">almost_full</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/rd_en" type="logic">
+      <obj_property name="ElementShortName">rd_en</obj_property>
+      <obj_property name="ObjectShortName">rd_en</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/dout" type="array">
+      <obj_property name="ElementShortName">dout[20:0]</obj_property>
+      <obj_property name="ObjectShortName">dout[20:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/empty" type="logic">
+      <obj_property name="ElementShortName">empty</obj_property>
+      <obj_property name="ObjectShortName">empty</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/wire_dout" type="array">
+      <obj_property name="ElementShortName">wire_dout[20:0]</obj_property>
+      <obj_property name="ObjectShortName">wire_dout[20:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/DATA_WIDTH" type="array">
+      <obj_property name="ElementShortName">DATA_WIDTH[31:0]</obj_property>
+      <obj_property name="ObjectShortName">DATA_WIDTH[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/DEPTH" type="array">
+      <obj_property name="ElementShortName">DEPTH[31:0]</obj_property>
+      <obj_property name="ObjectShortName">DEPTH[31:0]</obj_property>
    </wvobject>
 </wave_config>
