@@ -176,6 +176,9 @@ The repository includes `tcl/lint_sim.tcl` (validates sources, deletes and recre
 
    :: Launch behavioral simulation only in Vivado GUI (no lint)
    vivado -mode gui -source tcl\lint_sim.tcl -tclargs gui_sim
+
+   :: For Example if you are using Vivado 2026.2
+   C:\AMDDesignTools\2026.2\Vivado\bin\vivado.bat -mode gui -source tcl\lint_sim.tcl -tclargs gui
    ```
    *(If you manually add `-log` or `-journal` pointing inside `work\`, either place those files outside `work\` or append `NO_CLEAN=1` so `lint_sim.tcl` does not try to delete an open log file. In `gui` / `gui_sim` mode, errors print in the Tcl Console and keep the Vivado window open instead of exiting.)*
 
