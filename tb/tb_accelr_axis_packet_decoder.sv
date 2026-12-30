@@ -6,7 +6,8 @@ module tb_accelr_axis_packet_decoder #(
   //   zero-length packets with no payload; forward truncated payloads and
   //   zero-length packets WITH payload bytes, ending with tlast=1, tuser=0.
   parameter int NUM_RAND     = 400,
-  parameter int LATENCY      = 6    // Expected cycles from input header transfer to first output beat
+  parameter int LATENCY      = 6,   // Expected cycles from input header transfer to first output beat
+  parameter int FIFO_DEPTH   = 512  // Output FIFO depth for almost_full / backpressure testing
 );
 
   localparam int CLK_PERIOD    = 10;
@@ -70,6 +71,7 @@ module tb_accelr_axis_packet_decoder #(
 
   int rand_pkts      = NUM_RAND;
   int latency_cycles = LATENCY;
+  int fifo_depth     = FIFO_DEPTH;
   int seed_val       = 32'h2026_1229;
 
   int ready_mode  = 0;         // 0=always 1, 1=always 0, 2=toggle, 3=random 50%, 4=bursty stalls
@@ -562,16 +564,26 @@ module tb_accelr_axis_packet_decoder #(
     exp_pkt_t    ep;
     int          seed_tmp;
     int          stall_w;
+    int          af_bulk_pkts, af_small_pkts, af_i, af_len, af_act;
+    int          af_beats_sent, af_pkts_sent, af_tready_low;
+    int          af_first_low_beats, af_accept_after_low;
+    logic [7:0]  af_type;
+    bit          af_release_seen, af_driver_done;
     int          p, roll, len, trl, bt, actual, ub;
 
     lens      = '{1, 2, 254, 255};
     trls      = '{0, 1, 2, 5};
     bad_types = '{8'h00, 8'h02, 8'h7F, 8'hFF};
 
-    // Runtime plusargs override (+LATENCY, +RAND_PKTS, +SEED)
+    // Runtime plusargs override (+LATENCY, +FIFO_DEPTH, +RAND_PKTS, +SEED)
     if ($value$plusargs("LATENCY=%d", latency_cycles)) begin
       if (latency_cycles < 0) begin
         $fatal(1, "Invalid +LATENCY=%0d (expected >= 0)", latency_cycles);
+      end
+    end
+    if ($value$plusargs("FIFO_DEPTH=%d", fifo_depth)) begin
+      if (fifo_depth <= 0) begin
+        $fatal(1, "Invalid +FIFO_DEPTH=%0d (expected > 0)", fifo_depth);
       end
     end
     void'($value$plusargs("RAND_PKTS=%d", rand_pkts));
@@ -579,8 +591,8 @@ module tb_accelr_axis_packet_decoder #(
     seed_tmp = $urandom(seed_val);
 
     $display("============================================================");
-    $display("tb_accelr_axis_packet_decoder | LATENCY=%0d | SEED=0x%08h",
-             latency_cycles, seed_val);
+    $display("tb_accelr_axis_packet_decoder | LATENCY=%0d | FIFO_DEPTH=%0d | SEED=0x%08h",
+             latency_cycles, fifo_depth, seed_val);
     $display("============================================================");
 
     // --- Test 1: Power-up reset (5 cycles asserted + >=20-cycle idle check) ---
@@ -762,6 +774,117 @@ module tb_accelr_axis_packet_decoder #(
         ready_mode = 0;
       end
     join
+    wait_drain();
+
+    // 6e. FIFO almost_full / s_axis_tready == 0 backpressure test
+    //     Fills close to FIFO_DEPTH (496 beats for depth=512), then sends small
+    //     1-2 beat mixed packets (valid even/odd/trailer, unsupported, truncated,
+    //     plus a guaranteed mid-packet s_axis_tvalid drop near ~507) so extra
+    //     packets accepted after almost_full asserts are verified with zero loss.
+    $display("--- Test 6e: FIFO almost_full / s_axis_tready==0 (depth=%0d) ---", fifo_depth);
+    ready_mode          = 1;
+    af_release_seen     = 1'b0;
+    af_driver_done      = 1'b0;
+    af_tready_low       = 0;
+    af_first_low_beats  = 0;
+    af_accept_after_low = 0;
+    af_beats_sent       = 0;
+    af_pkts_sent        = 0;
+    af_bulk_pkts        = (fifo_depth > 32) ? ((fifo_depth - 16) / 16) : 0;
+    af_small_pkts       = 72;
+    do @(posedge clk); while (m_axis_tready !== 1'b0);
+
+    fork
+      begin : af_drv
+        // Phase 1: Bulk-fill to fifo_depth - 16 (496 output beats for depth=512)
+        for (af_i = 0; (af_i < af_bulk_pkts) && !af_release_seen; af_i = af_i + 1) begin
+          send_pkt(8'h01, 32, 32, 1'b0, 8'h00, 0, 1'b1,
+                   $sformatf("af_bulk_%0d", af_i));
+          af_beats_sent = af_beats_sent + 16;
+          af_pkts_sent  = af_pkts_sent + 1;
+        end
+
+        // Phase 2: Step past almost_full (~507) and full (512) with small mixed packets
+        for (af_i = 0; (af_i < af_small_pkts) && !af_release_seen; af_i = af_i + 1) begin
+          if (af_i == 6) begin
+            // Guaranteed 3-cycle mid-packet s_axis_tvalid drops approaching almost_full
+            ep.pkt_id    = next_pkt_id;
+            next_pkt_id  = next_pkt_id + 1;
+            ep.is_valid  = 1'b1;
+            ep.is_trunc  = 1'b0;
+            ep.check_lat = 1'b0;
+            ep.log_lat   = 1'b0;
+            ep.bytes     = '{8'hD0, 8'hD1, 8'hD2, 8'hD3};
+            ep.name      = "af_mid_pkt_tvalid_drop";
+            exp_q.push_back(ep);
+            cnt_valid = cnt_valid + 1;
+
+            s_axis_tvalid <= 1'b1; s_axis_tdata <= 16'h0104; s_axis_tkeep <= 2'b11; s_axis_tlast <= 1'b0;
+            do @(posedge clk); while (!s_axis_tready);
+            idle_input(3);
+            s_axis_tvalid <= 1'b1; s_axis_tdata <= 16'hD1D0; s_axis_tkeep <= 2'b11; s_axis_tlast <= 1'b0;
+            do @(posedge clk); while (!s_axis_tready);
+            idle_input(3);
+            s_axis_tvalid <= 1'b1; s_axis_tdata <= 16'hD3D2; s_axis_tkeep <= 2'b11; s_axis_tlast <= 1'b1;
+            do @(posedge clk); while (!s_axis_tready);
+
+            af_beats_sent = af_beats_sent + 2;
+            af_pkts_sent  = af_pkts_sent + 1;
+          end else begin
+            case (af_i % 6)
+              0:       begin af_type = 8'h01; af_len = 2; af_act = 2; end // 1 beat (even)
+              1:       begin af_type = 8'h01; af_len = 3; af_act = 3; end // 2 beats (odd)
+              2:       begin af_type = 8'h01; af_len = 4; af_act = 6; end // 2 beats (even + 2B trl)
+              3:       begin af_type = 8'h01; af_len = 1; af_act = 3; end // 1 beat (odd + 2B trl)
+              4:       begin af_type = 8'h02; af_len = 4; af_act = 4; end // unsupported (0 beats)
+              default: begin af_type = 8'h01; af_len = 4; af_act = 2; end // 1 beat (truncated, tuser=0)
+            endcase
+            send_pkt(af_type, af_len, af_act, 1'b0, 8'h00, 0, 1'b1,
+                     $sformatf("af_small_%0d", af_i));
+            if (af_type == 8'h01) begin
+              af_beats_sent = af_beats_sent + (((af_act < af_len ? af_act : af_len) + 1) / 2);
+            end
+            af_pkts_sent = af_pkts_sent + 1;
+          end
+        end
+        af_driver_done = 1'b1;
+      end
+
+      begin : af_mon
+        // Hold downstream stalled until s_axis_tready has been low for 15 cycles
+        // (lets any in-flight pipeline beats settle into the FIFO without releasing)
+        while (!af_driver_done && (af_tready_low < 15)) begin
+          @(posedge clk);
+          if (s_axis_tvalid && (s_axis_tready === 1'b0)) begin
+            if (af_tready_low == 0) af_first_low_beats = af_beats_sent;
+            af_tready_low = af_tready_low + 1;
+          end else if ((af_tready_low > 0) && s_axis_tvalid && (s_axis_tready === 1'b1)) begin
+            af_accept_after_low = af_accept_after_low + 1;
+          end
+        end
+        if ((af_tready_low >= 15) && (m_axis_tvalid !== 1'b1)) begin
+          $display("FAIL [almost_full]: m_axis_tvalid=%b while FIFO full/stalled", m_axis_tvalid);
+          tb_err = tb_err + 1;
+        end
+        // Release downstream so the stalled beat/packet and full FIFO drain cleanly
+        af_release_seen = 1'b1;
+        ready_mode      = 0;
+      end
+    join
+
+    if (af_tready_low == 0) begin
+      $display("FAIL [almost_full]: s_axis_tready never dropped low after %0d pkts (%0d output beats)",
+               af_pkts_sent, af_beats_sent);
+      tb_err = tb_err + 1;
+    end else begin
+      $display("PASS [almost_full]: s_axis_tready low for %0d cyc (first low after ~%0d beats, %0d extra handshakes before release, %0d pkts / %0d beats total)",
+               af_tready_low, af_first_low_beats, af_accept_after_low, af_pkts_sent, af_beats_sent);
+    end
+
+    wait_drain(fifo_depth + 1000);
+
+    // Post-almost_full recovery packet (verifies exact LATENCY returns to normal)
+    send_pkt(8'h01, 5, 7, 1'b0, 8'h00, 0, 1'b1, "af_recovery", 1'b1, 1'b1);
     wait_drain();
 
     // --- Test 7: Exact LATENCY + 1 payload beat/clock throughput ---

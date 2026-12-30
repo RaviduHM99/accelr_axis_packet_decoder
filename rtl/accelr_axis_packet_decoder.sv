@@ -67,7 +67,7 @@ module accelr_axis_packet_decoder #(
             DECODE: begin
                 // Keep decoding payload until final beat triggers VERDICT
                 next_state = DECODE;
-                if (s_axis_tlast) begin
+                if (s_axis_tvalid && s_axis_tlast) begin
                     next_state = VERDICT;
                 end
             end
@@ -75,7 +75,7 @@ module accelr_axis_packet_decoder #(
             DISCARD: begin
                 // Keep dropping beats until end of unsupported packet
                 next_state = DISCARD;
-                if (s_axis_tlast) begin
+                if (s_axis_tvalid && s_axis_tlast) begin
                     next_state = IDLE;
                 end
             end
@@ -125,7 +125,7 @@ module accelr_axis_packet_decoder #(
             // Freeze state when output FIFO cannot accept new data (backpressure)
             if (wire_out_fifo_al_full) begin
                 state <= state;
-            end else if (s_axis_tvalid == 1'b1) begin
+            end else if (s_axis_tvalid) begin
                 if (state == IDLE) begin
                     // Register declared length from header and reset byte count for new packet
                     reg_decode_payload_length <= s_axis_tdata[7:0];
@@ -137,7 +137,8 @@ module accelr_axis_packet_decoder #(
                         reg_decoded_out_fifo_tvalid <= 1'b1;
                         reg_decoded_out_fifo_tkeep  <= s_axis_tkeep;
                     // Ignore extra trailer beats once declared payload length is already reached
-                    end else if (reg_decoded_valid_payload_bytes_counter != reg_decode_payload_length) begin
+                    // Forward any payload without counting valid bytes if tkeep is 2'b00
+                    end else if ((s_axis_tkeep != 2'b00) && (reg_decoded_valid_payload_bytes_counter != reg_decode_payload_length)) begin
                         reg_decoded_valid_payload_bytes_counter <= reg_decoded_valid_payload_bytes_counter + 8'd2;
                         reg_decoded_out_fifo_tdata      <= s_axis_tdata;
                         reg_decoded_out_fifo_tvalid     <= 1'b1;
@@ -149,10 +150,12 @@ module accelr_axis_packet_decoder #(
                             reg_decoded_out_fifo_tlast  <= 1'b1;
                             reg_decoded_out_fifo_tuser  <= 1'b1;
                         // Even payload ends on full beat: mark valid packet end
-                        end else if (reg_decoded_valid_payload_bytes_counter + 8'd2 == reg_decode_payload_length) begin
+                        end else if ((s_axis_tkeep == 2'b11) &&(reg_decoded_valid_payload_bytes_counter + 8'd2 == reg_decode_payload_length)) begin
                             reg_decoded_valid_payload_bytes_counter <= reg_decoded_valid_payload_bytes_counter + 8'd2;
                             reg_decoded_out_fifo_tlast  <= 1'b1;
                             reg_decoded_out_fifo_tuser  <= 1'b1;
+                        end else if (s_axis_tkeep == 2'b01) begin
+                            reg_decoded_valid_payload_bytes_counter <= reg_decoded_valid_payload_bytes_counter + 8'd1;
                         end
                     end
                 end else if (next_state == VERDICT) begin
@@ -164,7 +167,7 @@ module accelr_axis_packet_decoder #(
                     // Validate exact byte count on final beat (else leave tuser=0 for truncated/zero-len)
                     if ((reg_decode_payload_length > 8'd0) && (reg_decoded_valid_payload_bytes_counter != reg_decode_payload_length)) begin
                         // Odd length completed on lower byte: mask upper byte and flag valid
-                        if ((s_axis_tkeep[0] == 1'b1) && (reg_decoded_valid_payload_bytes_counter + 8'd1 == reg_decode_payload_length)) begin
+                        if ((s_axis_tkeep[0]) && (reg_decoded_valid_payload_bytes_counter + 8'd1 == reg_decode_payload_length)) begin
                             reg_decoded_out_fifo_tuser  <= 1'b1;
                             reg_decoded_out_fifo_tkeep  <= 2'b01;
                         // Even length completed on both bytes: flag valid

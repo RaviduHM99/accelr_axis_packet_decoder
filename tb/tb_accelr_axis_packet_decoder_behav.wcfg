@@ -11,15 +11,19 @@
       </db_ref>
    </db_ref_list>
    <zoom_setting>
-      <ZoomStartTime time="0.000000 us"></ZoomStartTime>
-      <ZoomEndTime time="37.800001 us"></ZoomEndTime>
-      <Cursor1Time time="0.000000 us"></Cursor1Time>
+      <ZoomStartTime time="217,064.667 ns"></ZoomStartTime>
+      <ZoomEndTime time="217,216.668 ns"></ZoomEndTime>
+      <Cursor1Time time="217,090.000 ns"></Cursor1Time>
    </zoom_setting>
    <column_width_setting>
-      <NameColumnWidth column_width="235"></NameColumnWidth>
+      <NameColumnWidth column_width="231"></NameColumnWidth>
       <ValueColumnWidth column_width="61"></ValueColumnWidth>
    </column_width_setting>
    <WVObjectSize size="39" />
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/CLK_PERIOD" type="array">
+      <obj_property name="ElementShortName">CLK_PERIOD[31:0]</obj_property>
+      <obj_property name="ObjectShortName">CLK_PERIOD[31:0]</obj_property>
+   </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/clk" type="logic">
       <obj_property name="ElementShortName">clk</obj_property>
       <obj_property name="ObjectShortName">clk</obj_property>
@@ -109,10 +113,6 @@
       <obj_property name="ElementShortName">m_axis_tuser</obj_property>
       <obj_property name="ObjectShortName">m_axis_tuser</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb_accelr_axis_packet_decoder/CLK_PERIOD" type="array">
-      <obj_property name="ElementShortName">CLK_PERIOD[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CLK_PERIOD[31:0]</obj_property>
-   </wvobject>
    <wvobject type="divider" fp_name="divider135">
       <obj_property name="label">Inside Signals</obj_property>
       <obj_property name="DisplayName">label</obj_property>
@@ -120,46 +120,68 @@
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/wire_out_fifo_al_full" type="logic">
       <obj_property name="ElementShortName">wire_out_fifo_al_full</obj_property>
       <obj_property name="ObjectShortName">wire_out_fifo_al_full</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/reg_decoded_out_fifo_tdata" type="array">
       <obj_property name="ElementShortName">reg_decoded_out_fifo_tdata[15:0]</obj_property>
       <obj_property name="ObjectShortName">reg_decoded_out_fifo_tdata[15:0]</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/reg_decoded_out_fifo_tkeep" type="array">
       <obj_property name="ElementShortName">reg_decoded_out_fifo_tkeep[1:0]</obj_property>
       <obj_property name="ObjectShortName">reg_decoded_out_fifo_tkeep[1:0]</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/reg_decoded_out_fifo_tvalid" type="logic">
       <obj_property name="ElementShortName">reg_decoded_out_fifo_tvalid</obj_property>
       <obj_property name="ObjectShortName">reg_decoded_out_fifo_tvalid</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/reg_decoded_out_fifo_tlast" type="logic">
       <obj_property name="ElementShortName">reg_decoded_out_fifo_tlast</obj_property>
       <obj_property name="ObjectShortName">reg_decoded_out_fifo_tlast</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/reg_decoded_out_fifo_tuser" type="logic">
       <obj_property name="ElementShortName">reg_decoded_out_fifo_tuser</obj_property>
       <obj_property name="ObjectShortName">reg_decoded_out_fifo_tuser</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/wire_out_fifo_dout" type="array">
       <obj_property name="ElementShortName">wire_out_fifo_dout[20:0]</obj_property>
       <obj_property name="ObjectShortName">wire_out_fifo_dout[20:0]</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/state" type="array">
       <obj_property name="ElementShortName">state[1:0]</obj_property>
       <obj_property name="ObjectShortName">state[1:0]</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/next_state" type="array">
       <obj_property name="ElementShortName">next_state[1:0]</obj_property>
       <obj_property name="ObjectShortName">next_state[1:0]</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/reg_decoded_payload_length" type="array">
-      <obj_property name="ElementShortName">reg_decoded_payload_length[7:0]</obj_property>
-      <obj_property name="ObjectShortName">reg_decoded_payload_length[7:0]</obj_property>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/reg_decode_payload_length" type="array">
+      <obj_property name="ElementShortName">reg_decode_payload_length[7:0]</obj_property>
+      <obj_property name="ObjectShortName">reg_decode_payload_length[7:0]</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/reg_decode_valid_payload_bytes_counter" type="array">
-      <obj_property name="ElementShortName">reg_decode_valid_payload_bytes_counter[7:0]</obj_property>
-      <obj_property name="ObjectShortName">reg_decode_valid_payload_bytes_counter[7:0]</obj_property>
+   <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/reg_decoded_valid_payload_bytes_counter" type="array">
+      <obj_property name="ElementShortName">reg_decoded_valid_payload_bytes_counter[7:0]</obj_property>
+      <obj_property name="ObjectShortName">reg_decoded_valid_payload_bytes_counter[7:0]</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject type="divider" fp_name="divider80">
       <obj_property name="label">FIFO Signals</obj_property>
@@ -168,45 +190,67 @@
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/clk" type="logic">
       <obj_property name="ElementShortName">clk</obj_property>
       <obj_property name="ObjectShortName">clk</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/rst" type="logic">
       <obj_property name="ElementShortName">rst</obj_property>
       <obj_property name="ObjectShortName">rst</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/wr_en" type="logic">
       <obj_property name="ElementShortName">wr_en</obj_property>
       <obj_property name="ObjectShortName">wr_en</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/din" type="array">
       <obj_property name="ElementShortName">din[20:0]</obj_property>
       <obj_property name="ObjectShortName">din[20:0]</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/almost_full" type="logic">
       <obj_property name="ElementShortName">almost_full</obj_property>
       <obj_property name="ObjectShortName">almost_full</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/rd_en" type="logic">
       <obj_property name="ElementShortName">rd_en</obj_property>
       <obj_property name="ObjectShortName">rd_en</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/dout" type="array">
       <obj_property name="ElementShortName">dout[20:0]</obj_property>
       <obj_property name="ObjectShortName">dout[20:0]</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/empty" type="logic">
       <obj_property name="ElementShortName">empty</obj_property>
       <obj_property name="ObjectShortName">empty</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/wire_dout" type="array">
       <obj_property name="ElementShortName">wire_dout[20:0]</obj_property>
       <obj_property name="ObjectShortName">wire_dout[20:0]</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/DATA_WIDTH" type="array">
       <obj_property name="ElementShortName">DATA_WIDTH[31:0]</obj_property>
       <obj_property name="ObjectShortName">DATA_WIDTH[31:0]</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/dut/ip_out_fifo_inst/DEPTH" type="array">
       <obj_property name="ElementShortName">DEPTH[31:0]</obj_property>
       <obj_property name="ObjectShortName">DEPTH[31:0]</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
    </wvobject>
 </wave_config>
