@@ -11,15 +11,15 @@
       </db_ref>
    </db_ref_list>
    <zoom_setting>
-      <ZoomStartTime time="0.000 ns"></ZoomStartTime>
-      <ZoomEndTime time="640.001 ns"></ZoomEndTime>
-      <Cursor1Time time="132.000 ns"></Cursor1Time>
+      <ZoomStartTime time="0.000000 us"></ZoomStartTime>
+      <ZoomEndTime time="37.800001 us"></ZoomEndTime>
+      <Cursor1Time time="0.000000 us"></Cursor1Time>
    </zoom_setting>
    <column_width_setting>
-      <NameColumnWidth column_width="239"></NameColumnWidth>
+      <NameColumnWidth column_width="235"></NameColumnWidth>
       <ValueColumnWidth column_width="61"></ValueColumnWidth>
    </column_width_setting>
-   <WVObjectSize size="41" />
+   <WVObjectSize size="39" />
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/clk" type="logic">
       <obj_property name="ElementShortName">clk</obj_property>
       <obj_property name="ObjectShortName">clk</obj_property>
@@ -31,6 +31,43 @@
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/s_axis_tdata" type="array">
       <obj_property name="ElementShortName">s_axis_tdata[15:0]</obj_property>
       <obj_property name="ObjectShortName">s_axis_tdata[15:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="vbus58" type="vbus">
+      <obj_property name="label">PayLoad Number of Bytes</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      <wvobject fp_name="/tb_accelr_axis_packet_decoder/s_axis_tdata[7]" type="logic">
+         <obj_property name="ElementShortName">[7]</obj_property>
+         <obj_property name="ObjectShortName">[7]</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_accelr_axis_packet_decoder/s_axis_tdata[6]" type="logic">
+         <obj_property name="ElementShortName">[6]</obj_property>
+         <obj_property name="ObjectShortName">[6]</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_accelr_axis_packet_decoder/s_axis_tdata[5]" type="logic">
+         <obj_property name="ElementShortName">[5]</obj_property>
+         <obj_property name="ObjectShortName">[5]</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_accelr_axis_packet_decoder/s_axis_tdata[4]" type="logic">
+         <obj_property name="ElementShortName">[4]</obj_property>
+         <obj_property name="ObjectShortName">[4]</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_accelr_axis_packet_decoder/s_axis_tdata[3]" type="logic">
+         <obj_property name="ElementShortName">[3]</obj_property>
+         <obj_property name="ObjectShortName">[3]</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_accelr_axis_packet_decoder/s_axis_tdata[2]" type="logic">
+         <obj_property name="ElementShortName">[2]</obj_property>
+         <obj_property name="ObjectShortName">[2]</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_accelr_axis_packet_decoder/s_axis_tdata[1]" type="logic">
+         <obj_property name="ElementShortName">[1]</obj_property>
+         <obj_property name="ObjectShortName">[1]</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_accelr_axis_packet_decoder/s_axis_tdata[0]" type="logic">
+         <obj_property name="ElementShortName">[0]</obj_property>
+         <obj_property name="ObjectShortName">[0]</obj_property>
+      </wvobject>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/s_axis_tkeep" type="array">
       <obj_property name="ElementShortName">s_axis_tkeep[1:0]</obj_property>
@@ -71,18 +108,6 @@
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/m_axis_tuser" type="logic">
       <obj_property name="ElementShortName">m_axis_tuser</obj_property>
       <obj_property name="ObjectShortName">m_axis_tuser</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb_accelr_axis_packet_decoder/out_idx" type="array">
-      <obj_property name="ElementShortName">out_idx[31:0]</obj_property>
-      <obj_property name="ObjectShortName">out_idx[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb_accelr_axis_packet_decoder/out_err" type="array">
-      <obj_property name="ElementShortName">out_err[31:0]</obj_property>
-      <obj_property name="ObjectShortName">out_err[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb_accelr_axis_packet_decoder/rst_err" type="array">
-      <obj_property name="ElementShortName">rst_err[31:0]</obj_property>
-      <obj_property name="ObjectShortName">rst_err[31:0]</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_accelr_axis_packet_decoder/CLK_PERIOD" type="array">
       <obj_property name="ElementShortName">CLK_PERIOD[31:0]</obj_property>

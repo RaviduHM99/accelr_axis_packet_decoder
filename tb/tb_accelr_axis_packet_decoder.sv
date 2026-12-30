@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 
 module tb_accelr_axis_packet_decoder #(
-  parameter int INVALID_MODE = 0,   // 0=discard all, 1=flag all (tuser=0), 2=flag truncated only
+  parameter int INVALID_MODE = 0,   // 0=discard all invalid/header-only (no output), 1=flag all (tuser=0), 2=flag truncated only
   parameter int NUM_RAND     = 400,
   parameter int LATENCY      = 6    // Expected cycles from input header transfer to first output beat
 );
@@ -55,10 +55,10 @@ module tb_accelr_axis_packet_decoder #(
   typedef struct {
     int         pkt_id;        // Matches header transfer index recorded by monitor
     bit         is_valid;      // 1=valid payload, 0=invalid flagged (tuser=0)
-    bit         is_trunc;      // 1=truncated payload (verify emitted bytes are a valid prefix)
+    bit         is_trunc;      // 1=truncated payload (only used when INVALID_MODE != 0)
     bit         check_lat;     // 1=check header-to-first-output latency == latency_cycles
     bit         log_lat;       // 1=print PASS message with measured latency
-    logic [7:0] bytes[$];      // Expected bytes (or received prefix for truncated packets)
+    logic [7:0] bytes[$];      // Exact expected payload bytes (extra trailer bytes excluded)
     string      name;
   } exp_pkt_t;
 
@@ -225,13 +225,14 @@ module tb_accelr_axis_packet_decoder #(
             mon_err = mon_err + 1;
           end
 
-          // Reconstruct output bytes using m_axis_tkeep
+          // Reconstruct output bytes using m_axis_tkeep (ignores masked upper lane on odd last beat)
           if (m_axis_tkeep[0]) got_bytes.push_back(m_axis_tdata[7:0]);
           if (m_axis_tkeep[1]) got_bytes.push_back(m_axis_tdata[15:8]);
 
           out_pkt_active = (m_axis_tlast === 1'b0);
 
           // Verify complete packet on m_axis_tlast
+          // (Also catches late tlast or leaked trailer bytes via length/tkeep/unexpected-output checks)
           if (m_axis_tlast === 1'b1) begin
             if (exp_q.size() == 0) begin
               $display("FAIL [unexpected output] at %0t: got %0d bytes, tuser=%b, tkeep=%b",
@@ -254,7 +255,7 @@ module tb_accelr_axis_packet_decoder #(
                   ok = 1'b0; mon_err = mon_err + 1;
                 end
                 if (got_bytes.size() != exp.bytes.size()) begin
-                  $display("FAIL [%s]: len mismatch exp=%0d got=%0d",
+                  $display("FAIL [%s]: len mismatch exp=%0d got=%0d (check tlast cutoff & trailer discard)",
                            exp.name, exp.bytes.size(), got_bytes.size());
                   ok = 1'b0; mon_err = mon_err + 1;
                 end else begin
@@ -269,7 +270,7 @@ module tb_accelr_axis_packet_decoder #(
                 end
                 if (ok) pass_valid = pass_valid + 1;
               end else begin
-                // Flagged invalid packet must terminate with tuser=0 and legal packed tkeep
+                // Only reached when INVALID_MODE != 0 and DUT flags invalid packet with tuser=0
                 if (m_axis_tuser !== 1'b0) begin
                   $display("FAIL [%s]: invalid pkt expected tuser=0, got %b", exp.name, m_axis_tuser);
                   ok = 1'b0; mon_err = mon_err + 1;
@@ -371,6 +372,7 @@ module tb_accelr_axis_packet_decoder #(
                exp_q.size(), got_bytes.size(), m_axis_tvalid);
       tb_err = tb_err + 1;
     end
+    // Quiet window verifies no trailer bytes or suppressed invalid packets leak out
     repeat (quiet_cycles) begin
       @(posedge clk);
       #1;
@@ -421,15 +423,15 @@ module tb_accelr_axis_packet_decoder #(
     cur_pkt_id  = next_pkt_id;
     next_pkt_id = next_pkt_id + 1;
 
-    beats       = {};
-    raw         = {};
-    ep.pkt_id   = cur_pkt_id;
-    ep.is_valid = 1'b0;
-    ep.is_trunc = 1'b0;
+    beats        = {};
+    raw          = {};
+    ep.pkt_id    = cur_pkt_id;
+    ep.is_valid  = 1'b0;
+    ep.is_trunc  = 1'b0;
     ep.check_lat = 1'b0;
     ep.log_lat   = 1'b0;
-    ep.bytes    = {};
-    ep.name     = label;
+    ep.bytes     = {};
+    ep.name      = label;
 
     if (incomplete_hdr) begin
       b.tdata = {inc_upper_byte, decl_len[7:0]};
@@ -450,12 +452,13 @@ module tb_accelr_axis_packet_decoder #(
       if (push_exp) begin
         if (p_type != 8'h01) begin
           cnt_unsupp = cnt_unsupp + 1;
-          // Unsupported type: ALWAYS discard (push nothing)
+          // Unsupported type (tdata[15:8] != 1): ALWAYS no output
         end else if (decl_len == 0) begin
           cnt_zero_len = cnt_zero_len + 1;
           if (invalid_mode == 1) exp_q.push_back(ep);
         end else if (actual_bytes == 0) begin
           cnt_hdr_only = cnt_hdr_only + 1;
+          // Valid header with tlast=1 and no payload: no output when INVALID_MODE==0
           if (invalid_mode == 1) exp_q.push_back(ep);
         end else if (actual_bytes < decl_len) begin
           cnt_trunc = cnt_trunc + 1;
@@ -469,12 +472,13 @@ module tb_accelr_axis_packet_decoder #(
           ep.is_valid  = 1'b1;
           ep.check_lat = check_lat;
           ep.log_lat   = log_lat;
+          // Push ONLY the first decl_len bytes; all trailing bytes must NOT be output
           for (int i = 0; i < decl_len; i++) ep.bytes.push_back(raw[i]);
           exp_q.push_back(ep);
         end
       end
 
-      // Header beat
+      // Header beat (tlast=1 immediately if actual_bytes==0)
       b.tdata = {p_type, decl_len[7:0]};
       b.tkeep = 2'b11;
       b.tlast = (actual_bytes == 0);
@@ -579,33 +583,52 @@ module tb_accelr_axis_packet_decoder #(
     // --- Test 1: Power-up reset (5 cycles asserted + >=20-cycle idle check) ---
     do_reset_and_check("power_up", 5);
 
-    // --- Test 2: Exact Appendix A examples (checks exact LATENCY on valid packets) ---
-    $display("--- Test 2: Appendix A examples ---");
+    // --- Test 2: Exact Appendix A & clarified rule vectors ---
+    $display("--- Test 2: Appendix A & explicit cutoff / drop examples ---");
+
+    // 2a. 0104 BBAA DDCC FFEE -> BBAA DDCC (tlast=1 on DDCC, FFEE dropped)
     w  = '{16'h0104, 16'hBBAA, 16'hDDCC, 16'hFFEE};
     eb = '{8'hAA, 8'hBB, 8'hCC, 8'hDD};
     cnt_valid = cnt_valid + 1;
     send_raw_words(w, 2'b11, 1'b1, 1'b1, 1'b0, eb, "appA_valid_even_trl", 1'b1, 1'b1);
 
+    // 2b. 0103 BBAA DDCC -> BBAA XXCC (tkeep=2'b01, tlast=1 on byte 3, DD dropped)
     w  = '{16'h0103, 16'hBBAA, 16'hDDCC};
     eb = '{8'hAA, 8'hBB, 8'hCC};
     cnt_valid = cnt_valid + 1;
     send_raw_words(w, 2'b11, 1'b1, 1'b1, 1'b0, eb, "appA_valid_odd_trl", 1'b1, 1'b1);
 
+    // 2c. 0103 + 3 halfwords (6 bytes): BBAA DDCC FFEE -> BBAA XXCC (tlast asserted at byte 3; DD,EE,FF NOT output)
+    w  = '{16'h0103, 16'hBBAA, 16'hDDCC, 16'hFFEE};
+    eb = '{8'hAA, 8'hBB, 8'hCC};
+    cnt_valid = cnt_valid + 1;
+    send_raw_words(w, 2'b11, 1'b1, 1'b1, 1'b0, eb, "odd_len3_3hw_6bytes_cutoff", 1'b1, 1'b1);
+
+    // 2d. 0106 BBAA DDCC -> truncated, no output when INVALID_MODE==0
     w  = '{16'h0106, 16'hBBAA, 16'hDDCC};
     eb = '{8'hAA, 8'hBB, 8'hCC, 8'hDD};
     cnt_trunc = cnt_trunc + 1;
     send_raw_words(w, 2'b11, (invalid_mode == 1 || invalid_mode == 2), 1'b0, 1'b1, eb, "appA_truncated");
 
+    // 2e. 0204 BBAA DDCC -> unsupported type, no output
     w  = '{16'h0204, 16'hBBAA, 16'hDDCC};
     eb = '{};
     cnt_unsupp = cnt_unsupp + 1;
     send_raw_words(w, 2'b11, 1'b0, 1'b0, 1'b0, eb, "appA_unsupp_type");
 
+    // 2f. 0204 AABB BBCC -> unsupported type (tdata[15:8]=0x02 != 0x01), no output
+    w  = '{16'h0204, 16'hAABB, 16'hBBCC};
+    eb = '{};
+    cnt_unsupp = cnt_unsupp + 1;
+    send_raw_words(w, 2'b11, 1'b0, 1'b0, 1'b0, eb, "unsupp_0204_aabb_bbcc");
+
+    // 2g. 0104 (tlast=1 on header, no payload) -> no output when INVALID_MODE==0
     w  = '{16'h0104};
     eb = '{};
     cnt_hdr_only = cnt_hdr_only + 1;
-    send_raw_words(w, 2'b11, (invalid_mode == 1), 1'b0, 1'b0, eb, "appA_hdr_only");
+    send_raw_words(w, 2'b11, (invalid_mode == 1), 1'b0, 1'b0, eb, "appA_hdr_only_0104");
 
+    // 2h. 0100 BBAA -> zero declared length, no output when INVALID_MODE==0
     w  = '{16'h0100, 16'hBBAA};
     eb = '{};
     cnt_zero_len = cnt_zero_len + 1;
@@ -630,7 +653,7 @@ module tb_accelr_axis_packet_decoder #(
     end
     wait_drain();
 
-    // --- Test 4: Unsupported types (normal, len=0, hdr-only, truncated) ---
+    // --- Test 4: Unsupported types (tdata[15:8] != 1: normal, len=0, hdr-only, truncated) ---
     $display("--- Test 4: Unsupported types ---");
     foreach (bad_types[i]) begin
       send_pkt(bad_types[i], 6, 9, 1'b0, 8'h00, 0, 1'b1, "unsupp_normal");
@@ -667,16 +690,16 @@ module tb_accelr_axis_packet_decoder #(
     // --- Test 6: Consecutive packets, guaranteed input gaps & sustained stalls ---
     $display("--- Test 6: Consecutive packets, guaranteed gaps & downstream stalls ---");
     // 6a. Zero-gap back-to-back mixed error transitions (checks exact LATENCY on valid packets)
-    send_pkt(8'h01, 1, 1,  1'b0, 8'h00, 0, 1'b1, "b2b_valid_1",             1'b1, 1'b0);
+    send_pkt(8'h01, 1, 1,  1'b0, 8'h00, 0, 1'b1, "b2b_valid_1",              1'b1, 1'b0);
     send_pkt(8'h01, 4, 0,  1'b1, 8'h01, 0, 1'b1, "b2b_inc_hdr");
-    send_pkt(8'h01, 4, 24, 1'b0, 8'h00, 0, 1'b1, "b2b_long_trl",            1'b1, 1'b0);
+    send_pkt(8'h01, 4, 24, 1'b0, 8'h00, 0, 1'b1, "b2b_long_trl",             1'b1, 1'b0);
     send_pkt(8'h01, 6, 3,  1'b0, 8'h00, 0, 1'b1, "b2b_trunc");
-    send_pkt(8'h01, 3, 3,  1'b0, 8'h00, 0, 1'b1, "b2b_valid_after_trunc",   1'b1, 1'b0);
+    send_pkt(8'h01, 3, 6,  1'b0, 8'h00, 0, 1'b1, "b2b_odd3_6b_after_trunc",  1'b1, 1'b0);
     send_pkt(8'h01, 5, 0,  1'b0, 8'h00, 0, 1'b1, "b2b_hdr_only");
-    send_pkt(8'h01, 2, 2,  1'b0, 8'h00, 0, 1'b1, "b2b_valid_after_hdr_only",1'b1, 1'b0);
+    send_pkt(8'h01, 2, 2,  1'b0, 8'h00, 0, 1'b1, "b2b_valid_after_hdr_only", 1'b1, 1'b0);
     send_pkt(8'h01, 0, 2,  1'b0, 8'h00, 0, 1'b1, "b2b_zero_len");
     send_pkt(8'h03, 6, 6,  1'b0, 8'h00, 0, 1'b1, "b2b_unsupp");
-    send_pkt(8'h01, 7, 9,  1'b0, 8'h00, 0, 1'b1, "b2b_valid_end",           1'b1, 1'b0);
+    send_pkt(8'h01, 7, 9,  1'b0, 8'h00, 0, 1'b1, "b2b_valid_end",            1'b1, 1'b0);
     wait_drain();
 
     // 6b. Guaranteed input gaps (after header, mid-payload, and before trailer)

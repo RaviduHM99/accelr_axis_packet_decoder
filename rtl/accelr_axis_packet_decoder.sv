@@ -126,13 +126,21 @@ module accelr_axis_packet_decoder #(
 
                 end else if (next_state == DECODE) begin
                     if (reg_decode_valid_payload_bytes_counter != reg_decoded_payload_length) begin
-                        reg_decode_valid_payload_bytes_counter <= (s_axis_tkeep == 2'b11) ? reg_decode_valid_payload_bytes_counter + 8'd2 : reg_decode_valid_payload_bytes_counter + 8'd1;
-
+                        reg_decode_valid_payload_bytes_counter <= reg_decode_valid_payload_bytes_counter + 8'd2;
+                        
                         reg_decoded_out_fifo_tdata      <= s_axis_tdata;
                         reg_decoded_out_fifo_tvalid     <= 1'b1;
                         reg_decoded_out_fifo_tkeep      <= s_axis_tkeep;
 
-                        if ((reg_decode_valid_payload_bytes_counter + 8'd2 == reg_decoded_payload_length) || (reg_decode_valid_payload_bytes_counter + 8'd1 == reg_decoded_payload_length)) begin
+                        if (reg_decode_valid_payload_bytes_counter + 8'd1 == reg_decoded_payload_length)  begin
+                            reg_decode_valid_payload_bytes_counter <= reg_decode_valid_payload_bytes_counter + 8'd1;
+
+                            reg_decoded_out_fifo_tkeep  <= 2'b01;
+                            reg_decoded_out_fifo_tlast  <= 1'b1;
+                            reg_decoded_out_fifo_tuser  <= 1'b1;
+                        end else if (reg_decode_valid_payload_bytes_counter + 8'd2 == reg_decoded_payload_length) begin
+                            reg_decode_valid_payload_bytes_counter <= reg_decode_valid_payload_bytes_counter + 8'd2;
+
                             reg_decoded_out_fifo_tlast  <= 1'b1;
                             reg_decoded_out_fifo_tuser  <= 1'b1;
                         end
@@ -144,15 +152,11 @@ module accelr_axis_packet_decoder #(
                     reg_decoded_out_fifo_tlast      <= 1'b1;
 
                     if ((reg_decoded_payload_length > 8'd0) && (reg_decode_valid_payload_bytes_counter != reg_decoded_payload_length)) begin
-                        if (s_axis_tkeep[0] == 1'b1) begin
-                            if (reg_decode_valid_payload_bytes_counter + 8'd1 == reg_decoded_payload_length) begin
-                                reg_decoded_out_fifo_tuser  <= 1'b1;
-                                reg_decoded_out_fifo_tkeep  <= 2'b01;
-                            end
-                        end else if (s_axis_tkeep == 2'b11) begin
-                            if (reg_decode_valid_payload_bytes_counter + 8'd2 == reg_decoded_payload_length) begin
-                                reg_decoded_out_fifo_tuser  <= 1'b1;
-                            end
+                        if ((s_axis_tkeep[0] == 1'b1) && (reg_decode_valid_payload_bytes_counter + 8'd1 == reg_decoded_payload_length)) begin
+                            reg_decoded_out_fifo_tuser  <= 1'b1;
+                            reg_decoded_out_fifo_tkeep  <= 2'b01;
+                        end else if ((s_axis_tkeep == 2'b11) && (reg_decode_valid_payload_bytes_counter + 8'd2 == reg_decoded_payload_length)) begin
+                            reg_decoded_out_fifo_tuser  <= 1'b1;
                         end
 
                     end else if ((reg_decoded_payload_length > 8'd0) && (reg_decode_valid_payload_bytes_counter == reg_decoded_payload_length)) begin
