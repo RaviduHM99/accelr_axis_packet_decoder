@@ -36,7 +36,7 @@ module axis_fifo_wrapper #(
         .almost_full   (almost_full),
 
         // Read Interface
-        .rd_en         (rd_en),
+        .rd_en         (fifo_rd_en),
         .dout          (wire_dout),
         .empty         (empty),
 
@@ -46,17 +46,26 @@ module axis_fifo_wrapper #(
         .injectdbiterr (1'b0)
     );
 
-    logic empty;
+    logic                  empty;
     logic [DATA_WIDTH-1:0] wire_dout;
+    logic                  out_valid;
+    logic                  fifo_rd_en;
+
+    // Pop from FIFO only when output register is empty or being read
+    assign fifo_rd_en = (~empty) && ((~out_valid) || rd_en);
+
     always_ff @(posedge clk) begin
         if (rst) begin
-            dout <= 'd0;
-        end else if (empty && rd_en) begin
-            dout <= 'd0;
-        end else begin
-            dout <= wire_dout;
+            dout      <= '0;
+            out_valid <= 1'b0;
+        end else if (fifo_rd_en) begin
+            dout      <= wire_dout;
+            out_valid <= 1'b1;
+        end else if (rd_en) begin
+            dout      <= '0;
+            out_valid <= 1'b0;
         end
-
+        // When (out_valid && !rd_en): hold dout and out_valid unchanged
     end
 
 endmodule

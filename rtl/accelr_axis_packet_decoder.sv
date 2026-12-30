@@ -45,29 +45,27 @@ module accelr_axis_packet_decoder #(
     state_t state, next_state;
 
     // Track the given length of the payload decoded from the packet header
-    logic [7:0] reg_decoded_payload_length;
+    logic [7:0] reg_decode_payload_length;
     // Track the number of valid payload bytes decoded
-    logic [7:0] reg_decode_valid_payload_bytes_counter;
+    logic [7:0] reg_decoded_valid_payload_bytes_counter;
 
     // -------------------------------------------------------------------------
     // Combinational Logic
     // -------------------------------------------------------------------------
     always_comb begin
-        // State Machine Combinational Logic
+        // Choose next FSM state from current state, header type, and tlast
         unique case (state)
             IDLE: begin
-                if ((s_axis_tdata[15:8] == 8'd1) && (s_axis_tvalid == 1'b1) && (s_axis_tlast == 1'b1)) begin
-                    next_state = VERDICT;
-                end else if ((s_axis_tdata[15:8] == 8'd1) && (s_axis_tvalid == 1'b1)) begin
-                    next_state = DECODE;
-                end else if ((s_axis_tdata[15:8] != 8'd1) && (s_axis_tvalid == 1'b1)) begin
-                    next_state = DISCARD;
-                end else begin
+                // Multi-beat packet: decode supported type (0x01), else discard
+                // Single-beat packet (tlast=1) or idle: drop immediately and stay in IDLE
+                if (s_axis_tvalid && !s_axis_tlast)
+                    next_state = (s_axis_tdata[15:8] == 8'd1) ? DECODE : DISCARD;
+                else
                     next_state = IDLE;
-                end
             end
 
             DECODE: begin
+                // Keep decoding payload until final beat triggers VERDICT
                 next_state = DECODE;
                 if (s_axis_tlast) begin
                     next_state = VERDICT;
@@ -75,6 +73,7 @@ module accelr_axis_packet_decoder #(
             end
 
             DISCARD: begin
+                // Keep dropping beats until end of unsupported packet
                 next_state = DISCARD;
                 if (s_axis_tlast) begin
                     next_state = IDLE;
@@ -82,6 +81,12 @@ module accelr_axis_packet_decoder #(
             end
 
             VERDICT: begin
+                // Return to IDLE after packet ends
+                next_state = IDLE;
+            end
+
+            default: begin
+                // Safe fallback from any unknown state at t=0ns
                 next_state = IDLE;
             end
         endcase
@@ -92,83 +97,90 @@ module accelr_axis_packet_decoder #(
     // -------------------------------------------------------------------------
     always_ff @(posedge clk) begin
         if (rst) begin
-            state <= IDLE;
-
-            reg_decoded_payload_length             <= 8'd0;
-            reg_decode_valid_payload_bytes_counter <= 8'd0;
-
-            reg_decoded_out_fifo_tdata             <= '0;
-            reg_decoded_out_fifo_tkeep             <= '0;
-            reg_decoded_out_fifo_tvalid            <= '0;
-            reg_decoded_out_fifo_tlast             <= '0;
-            reg_decoded_out_fifo_tuser             <= '0;
+            state                                   <= IDLE;
+            reg_decode_payload_length               <= 8'd0;
+            reg_decoded_valid_payload_bytes_counter <= 8'd0;
+            reg_decoded_out_fifo_tdata              <= '0;
+            reg_decoded_out_fifo_tkeep              <= '0;
+            reg_decoded_out_fifo_tvalid             <= '0;
+            reg_decoded_out_fifo_tlast              <= '0;
+            reg_decoded_out_fifo_tuser              <= '0;
 
         end else begin
+            // VERDICT finishes in the same cycle, so jump straight back to IDLE
+            // Or it will add one more extra cycle to assert tlast & tuser will mismatch with tdata.
             state <= (next_state == VERDICT) ? IDLE : next_state;
 
-            reg_decoded_payload_length             <= reg_decoded_payload_length;
-            reg_decode_valid_payload_bytes_counter <= reg_decode_valid_payload_bytes_counter;
+            // Hold packet tracking registers by default
+            reg_decode_payload_length               <= reg_decode_payload_length;
+            reg_decoded_valid_payload_bytes_counter <= reg_decoded_valid_payload_bytes_counter;
 
+            // Default output to invalid so non-forwarded/trailer beats are suppressed
             reg_decoded_out_fifo_tdata  <= '0;
             reg_decoded_out_fifo_tkeep  <= '0;
             reg_decoded_out_fifo_tvalid <= '0;
             reg_decoded_out_fifo_tlast  <= '0;
             reg_decoded_out_fifo_tuser  <= '0;
 
-            // State Machine Sequential Logic
+            // Freeze state when output FIFO cannot accept new data (backpressure)
             if (wire_out_fifo_al_full) begin
                 state <= state;
-
             end else if (s_axis_tvalid == 1'b1) begin
                 if (state == IDLE) begin
-                    reg_decoded_payload_length <= s_axis_tdata[7:0];
-                    reg_decode_valid_payload_bytes_counter <= 8'd0;
-
+                    // Register declared length from header and reset byte count for new packet
+                    reg_decode_payload_length <= s_axis_tdata[7:0];
+                    reg_decoded_valid_payload_bytes_counter <= 8'd0;
                 end else if (next_state == DECODE) begin
-                    if (reg_decode_valid_payload_bytes_counter != reg_decoded_payload_length) begin
-                        reg_decode_valid_payload_bytes_counter <= reg_decode_valid_payload_bytes_counter + 8'd2;
-                        
+                    if (reg_decode_payload_length == 8'd0) begin
+                        // Zero-length packet: forward beats so caller gets them with tuser=0 at tlast
+                        reg_decoded_out_fifo_tdata  <= s_axis_tdata;
+                        reg_decoded_out_fifo_tvalid <= 1'b1;
+                        reg_decoded_out_fifo_tkeep  <= s_axis_tkeep;
+                    // Ignore extra trailer beats once declared payload length is already reached
+                    end else if (reg_decoded_valid_payload_bytes_counter != reg_decode_payload_length) begin
+                        reg_decoded_valid_payload_bytes_counter <= reg_decoded_valid_payload_bytes_counter + 8'd2;
                         reg_decoded_out_fifo_tdata      <= s_axis_tdata;
                         reg_decoded_out_fifo_tvalid     <= 1'b1;
                         reg_decoded_out_fifo_tkeep      <= s_axis_tkeep;
-
-                        if (reg_decode_valid_payload_bytes_counter + 8'd1 == reg_decoded_payload_length)  begin
-                            reg_decode_valid_payload_bytes_counter <= reg_decode_valid_payload_bytes_counter + 8'd1;
-
+                        // Odd payload ends mid-beat: mask upper byte and mark valid packet end
+                        if (reg_decoded_valid_payload_bytes_counter + 8'd1 == reg_decode_payload_length)  begin
+                            reg_decoded_valid_payload_bytes_counter <= reg_decoded_valid_payload_bytes_counter + 8'd1;
                             reg_decoded_out_fifo_tkeep  <= 2'b01;
                             reg_decoded_out_fifo_tlast  <= 1'b1;
                             reg_decoded_out_fifo_tuser  <= 1'b1;
-                        end else if (reg_decode_valid_payload_bytes_counter + 8'd2 == reg_decoded_payload_length) begin
-                            reg_decode_valid_payload_bytes_counter <= reg_decode_valid_payload_bytes_counter + 8'd2;
-
+                        // Even payload ends on full beat: mark valid packet end
+                        end else if (reg_decoded_valid_payload_bytes_counter + 8'd2 == reg_decode_payload_length) begin
+                            reg_decoded_valid_payload_bytes_counter <= reg_decoded_valid_payload_bytes_counter + 8'd2;
                             reg_decoded_out_fifo_tlast  <= 1'b1;
                             reg_decoded_out_fifo_tuser  <= 1'b1;
                         end
                     end
                 end else if (next_state == VERDICT) begin
+                    // Final beat: forward with tlast=1; tuser stays 0 unless length matches
                     reg_decoded_out_fifo_tdata      <= s_axis_tdata;
                     reg_decoded_out_fifo_tvalid     <= 1'b1;
                     reg_decoded_out_fifo_tkeep      <= s_axis_tkeep;
                     reg_decoded_out_fifo_tlast      <= 1'b1;
-
-                    if ((reg_decoded_payload_length > 8'd0) && (reg_decode_valid_payload_bytes_counter != reg_decoded_payload_length)) begin
-                        if ((s_axis_tkeep[0] == 1'b1) && (reg_decode_valid_payload_bytes_counter + 8'd1 == reg_decoded_payload_length)) begin
+                    // Validate exact byte count on final beat (else leave tuser=0 for truncated/zero-len)
+                    if ((reg_decode_payload_length > 8'd0) && (reg_decoded_valid_payload_bytes_counter != reg_decode_payload_length)) begin
+                        // Odd length completed on lower byte: mask upper byte and flag valid
+                        if ((s_axis_tkeep[0] == 1'b1) && (reg_decoded_valid_payload_bytes_counter + 8'd1 == reg_decode_payload_length)) begin
                             reg_decoded_out_fifo_tuser  <= 1'b1;
                             reg_decoded_out_fifo_tkeep  <= 2'b01;
-                        end else if ((s_axis_tkeep == 2'b11) && (reg_decode_valid_payload_bytes_counter + 8'd2 == reg_decoded_payload_length)) begin
+                        // Even length completed on both bytes: flag valid
+                        end else if ((s_axis_tkeep == 2'b11) && (reg_decoded_valid_payload_bytes_counter + 8'd2 == reg_decode_payload_length)) begin
                             reg_decoded_out_fifo_tuser  <= 1'b1;
                         end
-
-                    end else if ((reg_decoded_payload_length > 8'd0) && (reg_decode_valid_payload_bytes_counter == reg_decoded_payload_length)) begin
+                    // Final beat is a pure trailer (payload already complete): drop it
+                    end else if ((reg_decode_payload_length > 8'd0) && (reg_decoded_valid_payload_bytes_counter == reg_decode_payload_length)) begin
                         reg_decoded_out_fifo_tdata  <= 8'd0;
                         reg_decoded_out_fifo_tvalid <= 1'b0;
                         reg_decoded_out_fifo_tkeep  <= 2'd0;
                         reg_decoded_out_fifo_tlast  <= 1'b0;
                         reg_decoded_out_fifo_tuser  <= 1'b0;
-
                     end
-
                 end else if (next_state == DISCARD) begin
+                    // Unsupported packet beat: explicitly suppress output
                     reg_decoded_out_fifo_tdata      <= 8'd0;
                     reg_decoded_out_fifo_tvalid     <= 1'b0;
                     reg_decoded_out_fifo_tkeep      <= 2'd0;

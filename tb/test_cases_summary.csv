@@ -1,0 +1,75 @@
+﻿Category,Test ID,Test Name,Description,Input / Parameters,Expected Behavior,Latency Check,Status
+Test 1: Reset,1,power_up,Power-up synchronous reset check,rst=1 for 5 cycles then idle,m_axis_tvalid=0 for 20 cycles after deassertion,N/A,✅
+Test 2: Appendix A & Cutoff Rules,2a,appA_valid_even_trl,Valid even-length packet with 2-byte trailer,0104 BBAA DDCC FFEE (tkeep=11),Output BBAA DDCC (tlast=1 tuser=1); FFEE dropped,6 cycles (PASS),✅
+Test 2: Appendix A & Cutoff Rules,2b,appA_valid_odd_trl,Valid odd-length packet with 1-byte trailer,0103 BBAA DDCC (tkeep=11),Output BBAA XXCC (tkeep=01 tlast=1 tuser=1); DD dropped,6 cycles (PASS),✅
+Test 2: Appendix A & Cutoff Rules,2c,odd_len3_3hw_6bytes_cutoff,Valid odd-length packet with 3 halfwords (6 bytes),0103 BBAA DDCC FFEE (tkeep=11),Output BBAA XXCC (tkeep=01 tlast=1 tuser=1); DD EE FF dropped,6 cycles (PASS),✅
+Test 2: Appendix A & Cutoff Rules,2d,appA_truncated,Truncated packet (declared 6 bytes received 4),0106 BBAA DDCC (tkeep=11),Forward BBAA DDCC (tkeep=11 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 2: Appendix A & Cutoff Rules,2e,appA_unsupp_type,Unsupported packet type 0x02,0204 BBAA DDCC (tkeep=11),Discarded (no output),N/A,✅
+Test 2: Appendix A & Cutoff Rules,2f,unsupp_0204_aabb_bbcc,Unsupported packet type 0x02 variant,0204 AABB BBCC (tkeep=11),Discarded (no output),N/A,✅
+Test 2: Appendix A & Cutoff Rules,2g,appA_hdr_only_0104,Valid header with tlast=1 and no payload,0104 (tlast=1 tkeep=11),Discarded (no output),N/A,✅
+Test 2: Appendix A & Cutoff Rules,2h,appA_zero_len,Zero declared length packet with 2-byte payload,0100 BBAA (tkeep=11),Forward BBAA (tkeep=11 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len1_trl0,Boundary len=1 with 0-byte trailer,type=01 len=1 actual=1 ready_mode=0,Output 1 byte (tkeep=01 tlast=1 tuser=1),6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len1_trl1,Boundary len=1 with 1-byte trailer,type=01 len=1 actual=2 ready_mode=0,Output 1 byte (tkeep=01 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len1_trl2,Boundary len=1 with 2-byte trailer,type=01 len=1 actual=3 ready_mode=0,Output 1 byte (tkeep=01 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len1_trl5,Boundary len=1 with 5-byte trailer,type=01 len=1 actual=6 ready_mode=0,Output 1 byte (tkeep=01 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len2_trl0,Boundary len=2 with 0-byte trailer,type=01 len=2 actual=2 ready_mode=0,Output 2 bytes (tkeep=11 tlast=1 tuser=1),6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len2_trl1,Boundary len=2 with 1-byte trailer,type=01 len=2 actual=3 ready_mode=0,Output 2 bytes (tkeep=11 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len2_trl2,Boundary len=2 with 2-byte trailer,type=01 len=2 actual=4 ready_mode=0,Output 2 bytes (tkeep=11 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len2_trl5,Boundary len=2 with 5-byte trailer,type=01 len=2 actual=7 ready_mode=0,Output 2 bytes (tkeep=11 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len254_trl0,Boundary len=254 with 0-byte trailer,type=01 len=254 actual=254 ready_mode=0,Output 254 bytes (tkeep=11 tlast=1 tuser=1),6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len254_trl1,Boundary len=254 with 1-byte trailer,type=01 len=254 actual=255 ready_mode=0,Output 254 bytes (tkeep=11 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len254_trl2,Boundary len=254 with 2-byte trailer,type=01 len=254 actual=256 ready_mode=0,Output 254 bytes (tkeep=11 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len254_trl5,Boundary len=254 with 5-byte trailer,type=01 len=254 actual=259 ready_mode=0,Output 254 bytes (tkeep=11 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len255_trl0,Boundary len=255 with 0-byte trailer,type=01 len=255 actual=255 ready_mode=0,Output 255 bytes (tkeep=01 tlast=1 tuser=1),6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len255_trl1,Boundary len=255 with 1-byte trailer,type=01 len=255 actual=256 ready_mode=0,Output 255 bytes (tkeep=01 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len255_trl2,Boundary len=255 with 2-byte trailer,type=01 len=255 actual=257 ready_mode=0,Output 255 bytes (tkeep=01 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3a,bnd_len255_trl5,Boundary len=255 with 5-byte trailer,type=01 len=255 actual=260 ready_mode=0,Output 255 bytes (tkeep=01 tlast=1 tuser=1); trailer dropped,6 cycles (PASS),✅
+Test 3: Boundary Lengths & Trailers,3b,bnd_stall_len1,Len=1 with 20-byte trailer under random stalls & gaps,type=01 len=1 actual=21 ready_mode=3 max_gap=2,Output 1 byte (tkeep=01 tlast=1 tuser=1); 20B trailer dropped,N/A,✅
+Test 3: Boundary Lengths & Trailers,3b,bnd_stall_len2,Len=2 with 21-byte trailer under random stalls & gaps,type=01 len=2 actual=23 ready_mode=3 max_gap=2,Output 2 bytes (tkeep=11 tlast=1 tuser=1); 21B trailer dropped,N/A,✅
+Test 3: Boundary Lengths & Trailers,3b,bnd_stall_len254,Len=254 with 20-byte trailer under random stalls & gaps,type=01 len=254 actual=274 ready_mode=3 max_gap=2,Output 254 bytes (tkeep=11 tlast=1 tuser=1); 20B trailer dropped,N/A,✅
+Test 3: Boundary Lengths & Trailers,3b,bnd_stall_len255,Len=255 with 21-byte trailer under random stalls & gaps,type=01 len=255 actual=276 ready_mode=3 max_gap=2,Output 255 bytes (tkeep=01 tlast=1 tuser=1); 21B trailer dropped,N/A,✅
+Test 4: Unsupported Types,4,unsupp_normal,Unsupported types with normal payload + trailer (x4),"types={00,02,7F,FF} len=6 actual=9",Discarded (no output),N/A,✅
+Test 4: Unsupported Types,4,unsupp_len0,Unsupported types with zero declared length (x4),"types={00,02,7F,FF} len=0 actual=2",Discarded (no output),N/A,✅
+Test 4: Unsupported Types,4,unsupp_hdr_only,Unsupported types with header only / tlast=1 (x4),"types={00,02,7F,FF} len=8 actual=0",Discarded (no output),N/A,✅
+Test 4: Unsupported Types,4,unsupp_trunc,Unsupported types with truncated payload (x4),"types={00,02,7F,FF} len=8 actual=3",Discarded (no output),N/A,✅
+Test 4: Unsupported Types,4,valid_after_unsupp,Valid recovery packet after each unsupported type (x4),type=01 len=3 actual=3,Output 3 bytes (tkeep=01 tlast=1 tuser=1),6 cycles (PASS),✅
+Test 5: Invalid Variants,5,inc_hdr_upper01_len4,Incomplete 1-byte header (upper=0x01 len=4),tkeep=01 tlast=1 upper=01 len=4,Discarded (no output),N/A,✅
+Test 5: Invalid Variants,5,inc_hdr_upper01_len0,Incomplete 1-byte header (upper=0x01 len=0),tkeep=01 tlast=1 upper=01 len=0,Discarded (no output),N/A,✅
+Test 5: Invalid Variants,5,inc_hdr_upper02_len4,Incomplete 1-byte header (upper=0x02 len=4),tkeep=01 tlast=1 upper=02 len=4,Discarded (no output),N/A,✅
+Test 5: Invalid Variants,5,inc_hdr_upperFF_len1,Incomplete 1-byte header (upper=0xFF len=1),tkeep=01 tlast=1 upper=FF len=1,Discarded (no output),N/A,✅
+Test 5: Invalid Variants,5,hdr_only_len1,Header only (no payload) declared len=1,type=01 len=1 actual=0 tlast=1,Discarded (no output),N/A,✅
+Test 5: Invalid Variants,5,hdr_only_len4,Header only (no payload) declared len=4,type=01 len=4 actual=0 tlast=1,Discarded (no output),N/A,✅
+Test 5: Invalid Variants,5,hdr_only_len255,Header only (no payload) declared len=255,type=01 len=255 actual=0 tlast=1,Discarded (no output),N/A,✅
+Test 5: Invalid Variants,5,zero_len_no_data,Zero declared length with no payload,type=01 len=0 actual=0 tlast=1,Discarded (no output),N/A,✅
+Test 5: Invalid Variants,5,zero_len_1byte,Zero declared length with 1 payload byte,type=01 len=0 actual=1,Forward 1 byte (tkeep=01 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 5: Invalid Variants,5,zero_len_2bytes,Zero declared length with 2 payload bytes,type=01 len=0 actual=2,Forward 2 bytes (tkeep=11 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 5: Invalid Variants,5,zero_len_5bytes,Zero declared length with 5 payload bytes (3 beats),type=01 len=0 actual=5,Forward all 5 bytes (tkeep=01 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 5: Invalid Variants,5,trunc_2_got_1,Truncated packet (declared 2 got 1),type=01 len=2 actual=1,Forward 1 byte (tkeep=01 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 5: Invalid Variants,5,trunc_5_got_4,Truncated packet (declared 5 got 4),type=01 len=5 actual=4,Forward 4 bytes (tkeep=11 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 5: Invalid Variants,5,trunc_255_got_1,Truncated packet (declared 255 got 1),type=01 len=255 actual=1,Forward 1 byte (tkeep=01 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 5: Invalid Variants,5,trunc_255_got_254,Truncated packet (declared 255 got 254),type=01 len=255 actual=254,Forward 254 bytes (tkeep=11 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 5: Invalid Variants,5,valid_recovery,Valid recovery packet after invalid variants,type=01 len=5 actual=8,Output 5 bytes (tkeep=01 tlast=1 tuser=1); 3B trailer dropped,6 cycles (PASS),✅
+Test 6: Back-to-Back / Gaps / Stalls,6a,b2b_valid_1,Zero-gap b2b valid 1-byte packet,type=01 len=1 actual=1 max_gap=0,Output 1 byte (tkeep=01 tlast=1 tuser=1),6 cycles (PASS),✅
+Test 6: Back-to-Back / Gaps / Stalls,6a,b2b_inc_hdr,Zero-gap b2b incomplete header (upper=01 len=4),tkeep=01 tlast=1 max_gap=0,Discarded (no output),N/A,✅
+Test 6: Back-to-Back / Gaps / Stalls,6a,b2b_long_trl,Zero-gap b2b valid 4-byte packet + 20-byte trailer,type=01 len=4 actual=24 max_gap=0,Output 4 bytes (tkeep=11 tlast=1 tuser=1); 20B trailer dropped,6 cycles (PASS),✅
+Test 6: Back-to-Back / Gaps / Stalls,6a,b2b_trunc,Zero-gap b2b truncated packet (declared 6 got 3),type=01 len=6 actual=3 max_gap=0,Forward 3 bytes (tkeep=01 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 6: Back-to-Back / Gaps / Stalls,6a,b2b_odd3_6b_after_trunc,Zero-gap b2b valid odd len=3 after truncation,type=01 len=3 actual=6 max_gap=0,Output 3 bytes (tkeep=01 tlast=1 tuser=1); 3B trailer dropped,6 cycles (PASS),✅
+Test 6: Back-to-Back / Gaps / Stalls,6a,b2b_hdr_only,Zero-gap b2b header-only packet (len=5),type=01 len=5 actual=0 max_gap=0,Discarded (no output),N/A,✅
+Test 6: Back-to-Back / Gaps / Stalls,6a,b2b_valid_after_hdr_only,Zero-gap b2b valid len=2 after header-only,type=01 len=2 actual=2 max_gap=0,Output 2 bytes (tkeep=11 tlast=1 tuser=1),6 cycles (PASS),✅
+Test 6: Back-to-Back / Gaps / Stalls,6a,b2b_zero_len,Zero-gap b2b zero-length with 2-byte payload,type=01 len=0 actual=2 max_gap=0,Forward 2 bytes (tkeep=11 tlast=1 tuser=0),6 cycles (PASS),✅
+Test 6: Back-to-Back / Gaps / Stalls,6a,b2b_unsupp,Zero-gap b2b unsupported type 0x03,type=03 len=6 actual=6 max_gap=0,Discarded (no output),N/A,✅
+Test 6: Back-to-Back / Gaps / Stalls,6a,b2b_valid_end,Zero-gap b2b valid len=7 + 2-byte trailer,type=01 len=7 actual=9 max_gap=0,Output 7 bytes (tkeep=01 tlast=1 tuser=1); 2B trailer dropped,6 cycles (PASS),✅
+Test 6: Back-to-Back / Gaps / Stalls,6b,guaranteed_gaps_hdr_pay_trl,Valid 6-byte packet with explicit idle gaps between beats,0106 + 3cyc + A1A0 + 2cyc + A3A2 + 2cyc + A5A4 + 2cyc + FFEE,Output A0..A5 (tkeep=11 tlast=1 tuser=1); FFEE dropped,N/A,✅
+Test 6: Back-to-Back / Gaps / Stalls,6c,stall_toggle_even,Even-length packet under 1-on/1-off backpressure,type=01 len=8 actual=10 ready_mode=2 max_gap=2,Output 8 bytes (tkeep=11 tlast=1 tuser=1); 2B trailer dropped,N/A,✅
+Test 6: Back-to-Back / Gaps / Stalls,6c,stall_toggle_odd,Odd-length packet under 1-on/1-off backpressure,type=01 len=11 actual=12 ready_mode=2 max_gap=2,Output 11 bytes (tkeep=01 tlast=1 tuser=1); 1B trailer dropped,N/A,✅
+Test 6: Back-to-Back / Gaps / Stalls,6d,sustained_stall_12cyc,Sustained 12-cycle downstream stall on valid packet,type=01 len=8 actual=10 ready_mode=1 (12cyc),Output 8 bytes (tkeep=11 tlast=1 tuser=1) with no drops/duplicates,N/A,✅
+Test 7: Latency & Throughput,7,tp_even_16b,1 beat/clock throughput on even 16-byte packet,type=01 len=16 actual=16 ready_mode=0,8 beats in 8 consecutive cycles (tkeep=11 tlast=1 tuser=1),6 cycles (PASS),✅
+Test 7: Latency & Throughput,7,tp_odd_15b,1 beat/clock throughput on odd 15-byte packet,type=01 len=15 actual=15 ready_mode=0,8 beats in 8 consecutive cycles (tkeep=01 tlast=1 tuser=1),6 cycles (PASS),✅
+Test 7: Latency & Throughput,7,tp_even_16b_trl4,1 beat/clock throughput on 16-byte packet + 4B trailer,type=01 len=16 actual=20 ready_mode=0,8 beats in 8 consecutive cycles; 4B trailer dropped,6 cycles (PASS),✅
+Test 8: Reset Scenarios,8a,mid_payload,Synchronous reset mid-payload (after header + beat 1),rst=1 for 5 cycles during payload,m_axis_tvalid=0 for 20 cycles after deassertion,N/A,✅
+Test 8: Reset Scenarios,8b,active_svalid_on_rst,Synchronous reset asserted with s_axis_tvalid=1,s_axis_tvalid=1 on rst rising edge (5 cycles),m_axis_tvalid=0 for 20 cycles after deassertion,N/A,✅
+Test 8: Reset Scenarios,8c,mid_trailer,Synchronous reset mid-trailer,rst=1 for 5 cycles after payload + trailer beat,m_axis_tvalid=0 for 20 cycles after deassertion,N/A,✅
+Test 8: Reset Scenarios,8d,during_output_stall,Synchronous reset while downstream stalls m_axis_tvalid=1,ready_mode=1 then rst=1 for 5 cycles,m_axis_tvalid=0 for 20 cycles after deassertion,N/A,✅
+Test 8: Reset Scenarios,8e,post_reset_recovery,Valid recovery packet immediately after resets,type=01 len=5 actual=7 ready_mode=0,Output 5 bytes (tkeep=01 tlast=1 tuser=1); 2B trailer dropped,6 cycles (PASS),✅
+Test 9: Randomized Stress,9,rand_stress_400pkts,"400 randomized packets (valid, unsupp, trunc, hdr_only, zero_len, inc_hdr) across ready_mode 0/2/3/4","SEED=0x20261229, NUM_RAND=400",All expected packets match data/tkeep/tlast/tuser; mon=0 tb=0 pending_exp=0,N/A,✅
+Summary,ALL,Overall Simulation Result,Totals across entire run: sent valid=218 unsupp=87 inc_hdr=30 zero_len=36 hdr_only=42 trunc=69 (482 total),"LATENCY=6, SEED=0x20261229","valid=218 passed, invalid_flagged=98 passed, pending_exp=0, mon=0, tb=0",44/44 passed,✅
